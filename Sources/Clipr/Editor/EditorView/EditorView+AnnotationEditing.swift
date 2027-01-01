@@ -106,6 +106,9 @@ extension EditorView {
         let unavailable = selectedIDs.isEmpty || isTextEntryActive
         return Group {
             Group {
+                // Forward delete (DEL); Backspace is on the toolbar's trash button, and a button
+                // can only carry one shortcut.
+                Button("") { deleteSelected() }.keyboardShortcut(.deleteForward, modifiers: [])
                 Button("") { duplicateSelected() }
                     .keyboardShortcut("d", modifiers: .command)
                 Button("") { nudgeSelected(dx: 0, dy: -1) }.keyboardShortcut(.upArrow, modifiers: [])
