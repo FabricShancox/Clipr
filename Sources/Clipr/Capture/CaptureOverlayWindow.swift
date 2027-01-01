@@ -2,7 +2,11 @@ import Cocoa
 import SwiftUI
 
 /// The full-screen overlay, one per display, that the user drags or clicks on to choose a capture.
-final class CaptureOverlayWindow: NSWindow {
+///
+/// A non-activating panel because macOS won't put a regular app's ordinary window on another app's
+/// full-screen Space, whatever its level or `collectionBehavior`: the overlay was created but never
+/// shown, so capturing did nothing while an app was full screen.
+final class CaptureOverlayWindow: NSPanel {
     private static var openWindows: [CaptureOverlayWindow] = []
 
     // Tracks whether we currently have a crosshair pushed onto NSCursor's stack, so push/pop stay
@@ -68,11 +72,11 @@ final class CaptureOverlayWindow: NSWindow {
     }
 
     /// One screen's borderless overlay, hosting a `CaptureOverlayView`. Not yet on screen.
-    private static func makeOverlay(for screen: NSScreen, frozenImage: NSImage?,
+    static func makeOverlay(for screen: NSScreen, frozenImage: NSImage?,
                                     onResult: @escaping (CaptureResult) -> Void) -> CaptureOverlayWindow {
         let window = CaptureOverlayWindow(
             contentRect: screen.frame,
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false,
             screen: screen
@@ -80,6 +84,10 @@ final class CaptureOverlayWindow: NSWindow {
         window.isOpaque = false
         window.backgroundColor = .clear
         window.level = .screenSaver
+        // Lets the overlay onto a full-screen Space — see the type's comment.
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        // Panels hide when their app isn't active, and Clipr may not be when this goes up.
+        window.hidesOnDeactivate = false
         window.ignoresMouseEvents = false
         // Belt-and-suspenders: on mixed-DPI multi-monitor setups (e.g. a 2x main display
         // alongside 1x externals), the `contentRect`/`screen:` given to this initializer has

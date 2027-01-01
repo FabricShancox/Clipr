@@ -29,6 +29,7 @@ final class EditorPresenter {
     func openEditor(image: NSImage, rawURL: URL) {
         if let existing = frontmostEditor() {
             existing.present(image: image, rawURL: rawURL)
+            WindowPresenter.bringToFront(existing, regardless: true)
             return
         }
         let editor = EditorWindowController(image: image, rawURL: rawURL, storage: storage, settings: settings)
@@ -37,7 +38,9 @@ final class EditorPresenter {
             guard let self, let editor else { return }
             self.openEditors.removeAll { $0 === editor }
         }
-        editor.showWindow(nil)
+        // Activates explicitly: after a capture over a full-screen app that app is still frontmost,
+        // and a plain `showWindow` would leave the editor unseen on another Space.
+        WindowPresenter.bringToFront(editor, regardless: true)
     }
 
     /// The open editor nearest the front, so a capture lands in the window the user was last
